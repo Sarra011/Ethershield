@@ -81,7 +81,7 @@ Install Foundry on Ubuntu 24.04 and clone the repository with
 its submodules.
 
 ```bash
-git clone --recurse-submodules <REPOSITORY_URL>
+git clone --recurse-submodules https://github.com/Sarra011/Ethershield
 cd Ethershield
 ```
 
