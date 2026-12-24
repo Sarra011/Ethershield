@@ -1,0 +1,58 @@
+
+name: EtherShield CI
+
+on:
+  push:
+    branches:
+      - main
+      - "feat/**"
+      - "fix/**"
+      - "test/**"
+      - "chore/**"
+      - "docs/**"
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: Build, test, format, and analyze
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install Foundry
+        uses: foundry-rs/foundry-toolchain@v1
+
+      - name: Build contracts
+        run: forge build
+
+      - name: Run tests
+        run: forge test
+
+      - name: Check formatting
+        run: forge fmt --check
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Slither
+        run: pip install slither-analyzer
+
+      - name: Run Slither
+        run: |
+          if find src -name '*.sol' -print -quit | grep -q .; then
+            slither . --exclude-dependencies
+          else
+            echo "No Solidity contracts yet; skipping Slither."
+          fi
+
