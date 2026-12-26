@@ -37,7 +37,6 @@ contract ReentrancyTest is EtherShieldTest {
     function test_SameAttackSucceedsOnVulnerableAndFailsOnSafe() public {
         vm.deal(address(this), 10 ether);
 
-        // Scenario 1: attack the vulnerable vault.
         VulnerableVault vulnerableVault = new VulnerableVault();
 
         vm.prank(alice);
@@ -52,7 +51,6 @@ contract ReentrancyTest is EtherShieldTest {
         assertEq(address(vulnerableVault).balance, 3 ether);
         assertEq(vulnerableVault.balances(address(vulnerableAttacker)), 0);
 
-        // Scenario 2: use the same attacker against the fixed vault.
         SafeVault safeVault = new SafeVault();
 
         vm.prank(alice);
@@ -66,5 +64,26 @@ contract ReentrancyTest is EtherShieldTest {
         assertEq(address(safeAttacker).balance, 0);
         assertEq(address(safeVault).balance, 5 ether);
         assertEq(safeVault.balances(address(safeAttacker)), 0);
+    }
+
+    function testFuzz_SafeVaultWithdraw(uint256 depositAmount) public {
+        depositAmount = bound(depositAmount, 1 wei, 10 ether);
+
+        SafeVault safeVault = new SafeVault();
+
+        uint256 initialAliceBalance = alice.balance;
+
+        vm.prank(alice);
+        safeVault.deposit{ value: depositAmount }();
+
+        assertEq(safeVault.balances(alice), depositAmount);
+        assertEq(address(safeVault).balance, depositAmount);
+
+        vm.prank(alice);
+        safeVault.withdraw();
+
+        assertEq(safeVault.balances(alice), 0);
+        assertEq(address(safeVault).balance, 0);
+        assertEq(alice.balance, initialAliceBalance);
     }
 }
