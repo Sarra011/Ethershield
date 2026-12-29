@@ -76,6 +76,45 @@ contract GuessGameTest is EtherShieldTest {
         assertEq(address(game).balance, PRIZE);
     }
 
+    function testFuzz_FixedGameRejectsWrongGuess(uint8 guess, bytes32 salt) public {
+        vm.assume(guess != ANSWER);
+        SafeGuessGame game = _deploySafeGame();
+
+        vm.prank(alice);
+        game.commitGuess(_commitment(alice, guess, salt));
+
+        _revealAnswer(game);
+
+        vm.prank(alice);
+        game.revealGuess(guess, salt);
+
+        assertFalse(game.roundFinished());
+        assertEq(game.winner(), address(0));
+        assertEq(address(game).balance, PRIZE);
+    }
+
+    function testFuzz_FixedCommitmentCannotBeRevealedByAnotherAddress(
+        address impostor,
+        uint8 guess,
+        bytes32 salt
+    ) public {
+        vm.assume(impostor != alice);
+        SafeGuessGame game = _deploySafeGame();
+
+        // The impostor copies Alice's commitment, then her reveal.
+        vm.prank(impostor);
+        game.commitGuess(_commitment(alice, guess, salt));
+
+        _revealAnswer(game);
+
+        vm.expectRevert(SafeGuessGame.InvalidCommitment.selector);
+        vm.prank(impostor);
+        game.revealGuess(guess, salt);
+
+        assertFalse(game.roundFinished());
+        assertEq(address(game).balance, PRIZE);
+    }
+
     function _deploySafeGame() internal returns (SafeGuessGame) {
         bytes32 answerCommitment = keccak256(abi.encode(ANSWER, ANSWER_SALT));
         return new SafeGuessGame{ value: PRIZE }(answerCommitment, COMMIT_BLOCKS);
