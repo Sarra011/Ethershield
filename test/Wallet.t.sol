@@ -2,6 +2,8 @@
 pragma solidity 0.8.24;
 
 import { EtherShieldTest } from "./helpers/EtherShieldTest.sol";
+import { SafeWallet } from "../src/fixed/SafeWallet.sol";
+import { SafeWalletHost } from "../src/fixed/WalletHost.sol";
 import { VulnerableWallet } from "../src/vulnerable/VulnerableWallet.sol";
 import { WalletHost } from "../src/vulnerable/WalletHost.sol";
 
@@ -43,5 +45,28 @@ contract WalletTest is EtherShieldTest {
         assertEq(attacker.balance, INITIAL_BALANCE + WALLET_BALANCE);
         assertEq(owner.balance, INITIAL_BALANCE);
         assertEq(address(wallet).balance, 0);
+    }
+
+    function test_Fix_MsgSenderRejectsMaliciousRelay() public {
+        SafeWallet wallet = new SafeWallet{ value: WALLET_BALANCE }(owner);
+        WalletRelay relay = new WalletRelay(IWallet(address(wallet)), payable(attacker));
+
+        // Same trick, same relay: the wallet now sees the relay as msg.sender.
+        vm.expectRevert(SafeWalletHost.NotAuthorized.selector);
+        vm.prank(owner, owner);
+        relay.claimGift();
+
+        assertEq(attacker.balance, INITIAL_BALANCE);
+        assertEq(address(wallet).balance, WALLET_BALANCE);
+    }
+
+    function test_Fix_OwnerCanStillWithdrawDirectly() public {
+        SafeWallet wallet = new SafeWallet{ value: WALLET_BALANCE }(owner);
+
+        vm.prank(owner, owner);
+        wallet.withdraw(payable(owner), 1 ether);
+
+        assertEq(owner.balance, INITIAL_BALANCE + 1 ether);
+        assertEq(address(wallet).balance, WALLET_BALANCE - 1 ether);
     }
 }
