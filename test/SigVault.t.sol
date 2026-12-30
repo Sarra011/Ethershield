@@ -90,6 +90,31 @@ contract SigVaultTest is EtherShieldTest {
         vault.claim(amount, deadline, signature);
     }
 
+    function test_Fix_UnknownSignerIsRejected() public {
+        SafeSigVault vault = new SafeSigVault{ value: FUNDS }(signer);
+        uint256 deadline = block.timestamp + 1 hours;
+        bytes32 digest = vault.claimDigest(attacker, 1 ether, 0, deadline);
+        (, uint256 attackerKey) = makeAddrAndKey("forger");
+        (uint8 v, bytes32 r, bytes32 s) = vm.sign(attackerKey, digest);
+
+        vm.expectRevert(SafeSigVault.InvalidSignature.selector);
+        vm.prank(attacker);
+        vault.claim(1 ether, deadline, abi.encodePacked(r, s, v));
+    }
+
+    function test_Fix_NewSignatureWorksAfterFirstClaim() public {
+        SafeSigVault vault = new SafeSigVault{ value: FUNDS }(signer);
+        uint256 deadline = block.timestamp + 1 hours;
+
+        vm.startPrank(alice);
+        vault.claim(1 ether, deadline, _sign(vault, alice, 1 ether, deadline));
+        vault.claim(1 ether, deadline, _sign(vault, alice, 1 ether, deadline));
+        vm.stopPrank();
+
+        assertEq(vault.nonces(alice), 2);
+        assertEq(alice.balance, INITIAL_BALANCE + 2 ether);
+    }
+
     function _sign(SafeSigVault vault, address recipient, uint256 amount, uint256 deadline)
         internal
         view
