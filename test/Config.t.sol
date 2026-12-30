@@ -57,4 +57,23 @@ contract ConfigTest is EtherShieldTest {
         config.acceptOwnership();
         assertEq(config.owner(), alice);
     }
+
+    function test_Fix_OwnerCanSweepToTreasury() public {
+        vm.prank(owner);
+        SafeConfig config = new SafeConfig{ value: FUNDS }();
+
+        vm.startPrank(owner);
+        config.setTreasury(alice);
+        config.sweep();
+        vm.stopPrank();
+
+        assertEq(alice.balance, INITIAL_BALANCE + FUNDS);
+    }
+
+    function test_Fix_ZeroTreasuryIsRejected() public {
+        SafeConfig config = new SafeConfig();
+
+        vm.expectRevert(SafeConfig.ZeroAddress.selector);
+        config.setTreasury(address(0));
+    }
 }
