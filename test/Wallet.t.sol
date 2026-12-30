@@ -69,4 +69,29 @@ contract WalletTest is EtherShieldTest {
         assertEq(owner.balance, INITIAL_BALANCE + 1 ether);
         assertEq(address(wallet).balance, WALLET_BALANCE - 1 ether);
     }
+
+    function testFuzz_FixedWalletRejectsEveryNonOwnerCaller(address caller, uint256 amount) public {
+        vm.assume(caller != owner);
+        amount = bound(amount, 0, WALLET_BALANCE);
+        SafeWallet wallet = new SafeWallet{ value: WALLET_BALANCE }(owner);
+
+        // Worst case: the owner started the transaction, but someone else calls.
+        vm.expectRevert(SafeWalletHost.NotAuthorized.selector);
+        vm.prank(caller, owner);
+        wallet.withdraw(payable(attacker), amount);
+
+        assertEq(attacker.balance, INITIAL_BALANCE);
+        assertEq(address(wallet).balance, WALLET_BALANCE);
+    }
+
+    function testFuzz_FixedWalletPaysOwnerExactAmount(uint256 amount) public {
+        amount = bound(amount, 0, WALLET_BALANCE);
+        SafeWallet wallet = new SafeWallet{ value: WALLET_BALANCE }(owner);
+
+        vm.prank(owner, owner);
+        wallet.withdraw(payable(owner), amount);
+
+        assertEq(owner.balance, INITIAL_BALANCE + amount);
+        assertEq(address(wallet).balance, WALLET_BALANCE - amount);
+    }
 }
