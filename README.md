@@ -52,7 +52,8 @@ src/
 └── fixed/
 
 test/
-└── helpers/
+├── helpers/
+└── invariants/
 
 script/
 
@@ -122,6 +123,12 @@ Run static analysis:
 ```bash
 slither . --exclude-dependencies
 ```
+
+## Documentation
+
+- [Architecture](docs/architecture.md)
+- Signature Replay : [explication](docs/signature-replay.md), [audit](audit/signature-replay.md)
+- Access Control : [explication](docs/access-control.md), [audit](audit/access-control.md)
 
 ## 8. Local Blockchain
 
