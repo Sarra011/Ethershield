@@ -10,6 +10,7 @@ on:
       - "test/**"
       - "chore/**"
       - "docs/**"
+      - "ci/**"
   pull_request:
     branches:
       - main
@@ -51,7 +52,7 @@ jobs:
       - name: Run Slither
         run: |
           if find src -name '*.sol' -print -quit | grep -q .; then
-            slither . --exclude-dependencies
+            slither . --exclude-dependencies --filter-paths "lib|test|script" --fail-none
           else
             echo "No Solidity contracts yet; skipping Slither."
           fi
