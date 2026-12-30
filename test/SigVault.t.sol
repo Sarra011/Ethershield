@@ -3,6 +3,7 @@ pragma solidity 0.8.24;
 
 import { EtherShieldTest } from "./helpers/EtherShieldTest.sol";
 import { VulnerableSigVault } from "../src/vulnerable/VulnerableSigVault.sol";
+import { SafeSigVault } from "../src/fixed/SafeSigVault.sol";
 import { MessageHashUtils } from "@openzeppelin/contracts/utils/cryptography/MessageHashUtils.sol";
 
 contract SigVaultTest is EtherShieldTest {
@@ -29,6 +30,74 @@ contract SigVaultTest is EtherShieldTest {
 
         assertEq(alice.balance, INITIAL_BALANCE + FUNDS);
         assertEq(address(vault).balance, 0);
+    }
+
+    function test_Fix_ReplayIsRejected() public {
+        SafeSigVault vault = new SafeSigVault{ value: FUNDS }(signer);
+        uint256 deadline = block.timestamp + 1 hours;
+        bytes memory signature = _sign(vault, alice, 1 ether, deadline);
+
+        vm.startPrank(alice);
+        vault.claim(1 ether, deadline, signature);
+        vm.expectRevert(SafeSigVault.InvalidSignature.selector);
+        vault.claim(1 ether, deadline, signature);
+        vm.stopPrank();
+
+        assertEq(address(vault).balance, FUNDS - 1 ether);
+    }
+
+    function test_Fix_ExpiredSignatureIsRejected() public {
+        SafeSigVault vault = new SafeSigVault{ value: FUNDS }(signer);
+        uint256 deadline = block.timestamp + 1 hours;
+        bytes memory signature = _sign(vault, alice, 1 ether, deadline);
+
+        vm.warp(deadline + 1);
+        vm.expectRevert(SafeSigVault.SignatureExpired.selector);
+        vm.prank(alice);
+        vault.claim(1 ether, deadline, signature);
+    }
+
+    function test_Fix_SignatureIsBoundToOneContract() public {
+        SafeSigVault first = new SafeSigVault{ value: FUNDS }(signer);
+        SafeSigVault second = new SafeSigVault{ value: FUNDS }(signer);
+        uint256 deadline = block.timestamp + 1 hours;
+        bytes memory signature = _sign(first, alice, 1 ether, deadline);
+
+        vm.expectRevert(SafeSigVault.InvalidSignature.selector);
+        vm.prank(alice);
+        second.claim(1 ether, deadline, signature);
+    }
+
+    function test_Fix_SignatureIsBoundToOneChain() public {
+        SafeSigVault vault = new SafeSigVault{ value: FUNDS }(signer);
+        uint256 deadline = block.timestamp + 1 hours;
+        bytes memory signature = _sign(vault, alice, 1 ether, deadline);
+
+        vm.chainId(block.chainid + 1);
+        vm.expectRevert(SafeSigVault.InvalidSignature.selector);
+        vm.prank(alice);
+        vault.claim(1 ether, deadline, signature);
+    }
+
+    function testFuzz_Fix_AmountCannotBeChanged(uint256 amount) public {
+        vm.assume(amount != 1 ether);
+        SafeSigVault vault = new SafeSigVault{ value: FUNDS }(signer);
+        uint256 deadline = block.timestamp + 1 hours;
+        bytes memory signature = _sign(vault, alice, 1 ether, deadline);
+
+        vm.expectRevert(SafeSigVault.InvalidSignature.selector);
+        vm.prank(alice);
+        vault.claim(amount, deadline, signature);
+    }
+
+    function _sign(SafeSigVault vault, address recipient, uint256 amount, uint256 deadline)
+        internal
+        view
+        returns (bytes memory)
+    {
+        bytes32 digest = vault.claimDigest(recipient, amount, vault.nonces(recipient), deadline);
+        (uint8 v, bytes32 r, bytes32 s) = vm.sign(signerKey, digest);
+        return abi.encodePacked(r, s, v);
     }
 
     function _signLegacy(address recipient, uint256 amount) internal view returns (bytes memory) {
