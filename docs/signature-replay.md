@@ -10,6 +10,8 @@ Le signataire signe un bon : « Alice peut recevoir 1 ETH ». `VulnerableSigVaul
 | Deadline | le bon expire |
 | Domaine EIP-712 | le bon ne vaut que sur ce contrat et cette chaîne |
 
+Le signataire peut aussi annuler les bons non utilisés avec `cancelVouchers`, et le coffre peut être rechargé.
+
 ## Vérifier
 ```bash
 forge test --match-path "test/SigVault.t.sol" -vv

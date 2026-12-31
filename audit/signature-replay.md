@@ -4,6 +4,6 @@
 - **Cause racine :** aucun usage unique, aucune expiration, aucun lien au contrat ni à la chaîne.
 - **Preuve :** `test_Exploit_SameSignatureDrainsVault`.
 - **Correctif :** EIP-712, nonce et expiration.
-- **Validation :** tests `Fix`, fuzzing du montant, `invariant_NeverPaysMoreThanAuthorized`.
+- **Validation :** tests `Fix` (annulation, signature malléable), fuzzing du montant, `invariant_NeverPaysMoreThanAuthorized`.
 - **Slither :** signale `arbitrary-send-eth` sans nommer le rejeu ; `timestamp` sur `SafeSigVault` est un faux positif.
-- **Limites :** la clé du signataire reste critique ; un bon non utilisé n'est pas révocable avant expiration ; les signataires contrats (EIP-1271) ne sont pas gérés.
+- **Limites :** la clé du signataire reste critique ; l'annulation d'un bon peut être devancée par son utilisation (front-running) ; les signataires contrats (EIP-1271) ne sont pas gérés.
