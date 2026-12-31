@@ -3,7 +3,7 @@
 - **Impact :** prise de contrôle et vol des 5 ETH.
 - **Cause racine :** aucune vérification de `msg.sender`.
 - **Preuve :** `test_Exploit_AnyoneTakesOwnershipAndFunds`.
-- **Correctif :** `onlyOwner` et `Ownable2Step`.
+- **Correctif :** rôles séparés (`TREASURY_ROLE`, `SWEEPER_ROLE`) et `AccessControlDefaultAdminRules`.
 - **Validation :** tests `Fix`, fuzzing des intrus, `invariant_IntrudersChangeNothing`.
 - **Slither :** signale seulement l'absence de test d'adresse zéro, pas la faille critique.
-- **Limites :** le propriétaire reste un point de confiance unique.
+- **Limites :** l'administrateur peut s'attribuer tous les rôles ; il reste un point de confiance (un multisig réduirait ce risque).
