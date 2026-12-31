@@ -15,8 +15,11 @@ contract SafeSigVault is EIP712 {
     error InvalidSignature();
     error SignatureExpired();
     error TransferFailed();
+    error NotSigner();
 
     event Claimed(address indexed recipient, uint256 amount, uint256 nonce);
+
+    event VouchersCancelled(address indexed recipient, uint256 newNonce);
 
     constructor(address signer_) payable EIP712("EtherShield SigVault", "1") {
         require(signer_ != address(0), "Zero signer");
@@ -37,6 +40,13 @@ contract SafeSigVault is EIP712 {
 
         (bool success,) = payable(msg.sender).call{ value: amount }("");
         if (!success) revert TransferFailed();
+    }
+
+    /// @notice Lets the signer revoke every unused voucher of one recipient.
+    function cancelVouchers(address recipient) external {
+        if (msg.sender != signer) revert NotSigner();
+        uint256 newNonce = ++nonces[recipient];
+        emit VouchersCancelled(recipient, newNonce);
     }
 
     function claimDigest(address recipient, uint256 amount, uint256 nonce, uint256 deadline)

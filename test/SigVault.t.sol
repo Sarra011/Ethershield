@@ -115,6 +115,27 @@ contract SigVaultTest is EtherShieldTest {
         assertEq(alice.balance, INITIAL_BALANCE + 2 ether);
     }
 
+    function test_Fix_CancelledVoucherIsRejected() public {
+        SafeSigVault vault = new SafeSigVault{ value: FUNDS }(signer);
+        uint256 deadline = block.timestamp + 1 hours;
+        bytes memory signature = _sign(vault, alice, 1 ether, deadline);
+
+        vm.prank(signer);
+        vault.cancelVouchers(alice);
+
+        vm.expectRevert(SafeSigVault.InvalidSignature.selector);
+        vm.prank(alice);
+        vault.claim(1 ether, deadline, signature);
+    }
+
+    function test_Fix_OnlySignerCanCancel() public {
+        SafeSigVault vault = new SafeSigVault{ value: FUNDS }(signer);
+
+        vm.expectRevert(SafeSigVault.NotSigner.selector);
+        vm.prank(attacker);
+        vault.cancelVouchers(alice);
+    }
+
     function _sign(SafeSigVault vault, address recipient, uint256 amount, uint256 deadline)
         internal
         view
