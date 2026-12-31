@@ -150,10 +150,10 @@ Only use the test accounts and fake funds provided by Anvil.
 
 - Use short-lived branches.
 - Follow Conventional Commits.
-- Open a Pull Request for every change.
-- Require one teammate's approval.
+- Work on a feature branch, then merge it into `main`.
+- A teammate review is recommended but not required.
 - Require green CI before merging.
-- Do not merge your own Pull Request.
+- Run `forge test` before merging and check that CI passes.
 
 Branch examples:
 
@@ -174,7 +174,7 @@ A module is complete when:
 3. Fuzz testing and/or invariants pass against the fix.
 4. Slither findings are triaged.
 5. The audit entry is written.
-6. CI passes and the Pull Request is reviewed and merged.
+6. The branch is merged into `main` and CI passes.
 
 ## 11. Deliverables
 
