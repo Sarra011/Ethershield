@@ -16,13 +16,13 @@ contract ConfigHandler is Test {
         if (intruder == address(0) || intruder == config.owner()) return;
         vm.prank(intruder);
         if (action % 4 == 0) {
-            try config.transferOwnership(intruder) { } catch { }
+            try config.beginDefaultAdminTransfer(intruder) { } catch { }
         } else if (action % 4 == 1) {
             try config.setTreasury(intruder) { } catch { }
         } else if (action % 4 == 2) {
             try config.sweep() { } catch { }
         } else {
-            try config.acceptOwnership() { } catch { }
+            try config.acceptDefaultAdminTransfer() { } catch { }
         }
     }
 }
@@ -40,7 +40,8 @@ contract ConfigInvariantTest is Test {
     function invariant_IntrudersChangeNothing() public view {
         assertEq(config.owner(), address(this));
         assertEq(config.treasury(), address(this));
-        assertEq(config.pendingOwner(), address(0));
+        (address pendingAdmin,) = config.pendingDefaultAdmin();
+        assertEq(pendingAdmin, address(0));
         assertEq(address(config).balance, 5 ether);
     }
 }

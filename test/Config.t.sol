@@ -3,7 +3,7 @@ pragma solidity 0.8.24;
 
 import { EtherShieldTest } from "./helpers/EtherShieldTest.sol";
 import { SafeConfig } from "../src/fixed/SafeConfig.sol";
-import { Ownable } from "@openzeppelin/contracts/access/Ownable.sol";
+import { IAccessControl } from "@openzeppelin/contracts/access/IAccessControl.sol";
 import { VulnerableConfig } from "../src/vulnerable/VulnerableConfig.sol";
 
 contract ConfigTest is EtherShieldTest {
@@ -28,19 +28,15 @@ contract ConfigTest is EtherShieldTest {
         vm.assume(intruder != owner);
         vm.prank(owner);
         SafeConfig config = new SafeConfig{ value: FUNDS }();
-        bytes memory denied =
-            abi.encodeWithSelector(Ownable.OwnableUnauthorizedAccount.selector, intruder);
 
-        vm.startPrank(intruder);
-        vm.expectRevert(denied);
-        config.transferOwnership(intruder);
-        vm.expectRevert(denied);
+        _expectDenied(intruder, config.TREASURY_ROLE());
+        vm.prank(intruder);
         config.setTreasury(intruder);
-        vm.expectRevert(denied);
-        config.sweep();
-        vm.stopPrank();
 
-        assertEq(config.owner(), owner);
+        _expectDenied(intruder, config.SWEEPER_ROLE());
+        vm.prank(intruder);
+        config.sweep();
+
         assertEq(config.treasury(), owner);
         assertEq(address(config).balance, FUNDS);
     }
@@ -50,11 +46,12 @@ contract ConfigTest is EtherShieldTest {
         SafeConfig config = new SafeConfig();
 
         vm.prank(owner);
-        config.transferOwnership(alice);
+        config.beginDefaultAdminTransfer(alice);
         assertEq(config.owner(), owner);
 
+        vm.warp(block.timestamp + 1 days + 1);
         vm.prank(alice);
-        config.acceptOwnership();
+        config.acceptDefaultAdminTransfer();
         assertEq(config.owner(), alice);
     }
 
@@ -75,5 +72,13 @@ contract ConfigTest is EtherShieldTest {
 
         vm.expectRevert(SafeConfig.ZeroAddress.selector);
         config.setTreasury(address(0));
+    }
+
+    function _expectDenied(address account, bytes32 role) internal {
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                IAccessControl.AccessControlUnauthorizedAccount.selector, account, role
+            )
+        );
     }
 }
