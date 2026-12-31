@@ -74,6 +74,45 @@ contract ConfigTest is EtherShieldTest {
         config.setTreasury(address(0));
     }
 
+    function test_Fix_RolesAreSeparated() public {
+        vm.prank(owner);
+        SafeConfig config = new SafeConfig{ value: FUNDS }();
+        bytes32 sweeper = config.SWEEPER_ROLE();
+        vm.prank(owner);
+        config.grantRole(sweeper, bob);
+
+        _expectDenied(bob, config.TREASURY_ROLE());
+        vm.prank(bob);
+        config.setTreasury(bob);
+
+        vm.prank(bob);
+        config.sweep();
+        assertEq(owner.balance, INITIAL_BALANCE); // paid at deployment, received back
+    }
+
+    function test_Fix_RevokedRoleLosesAccess() public {
+        vm.prank(owner);
+        SafeConfig config = new SafeConfig();
+        bytes32 sweeper = config.SWEEPER_ROLE();
+        vm.prank(owner);
+        config.revokeRole(sweeper, owner);
+
+        _expectDenied(owner, sweeper);
+        vm.prank(owner);
+        config.sweep();
+    }
+
+    function test_Fix_AdminCannotRenounceInOneStep() public {
+        vm.prank(owner);
+        SafeConfig config = new SafeConfig();
+        bytes32 admin = config.DEFAULT_ADMIN_ROLE();
+
+        vm.expectRevert();
+        vm.prank(owner);
+        config.renounceRole(admin, owner);
+        assertEq(config.owner(), owner);
+    }
+
     function _expectDenied(address account, bytes32 role) internal {
         vm.expectRevert(
             abi.encodeWithSelector(
