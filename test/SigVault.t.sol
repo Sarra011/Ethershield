@@ -4,6 +4,7 @@ pragma solidity 0.8.24;
 import { EtherShieldTest } from "./helpers/EtherShieldTest.sol";
 import { VulnerableSigVault } from "../src/vulnerable/VulnerableSigVault.sol";
 import { SafeSigVault } from "../src/fixed/SafeSigVault.sol";
+import { ECDSA } from "@openzeppelin/contracts/utils/cryptography/ECDSA.sol";
 import { MessageHashUtils } from "@openzeppelin/contracts/utils/cryptography/MessageHashUtils.sol";
 
 contract SigVaultTest is EtherShieldTest {
@@ -144,6 +145,23 @@ contract SigVaultTest is EtherShieldTest {
 
         assertTrue(success);
         assertEq(address(vault).balance, 2 ether);
+    }
+
+    function test_Fix_MalleableSignatureIsRejected() public {
+        SafeSigVault vault = new SafeSigVault{ value: FUNDS }(signer);
+        uint256 deadline = block.timestamp + 1 hours;
+        bytes32 digest = vault.claimDigest(alice, 1 ether, 0, deadline);
+        (uint8 v, bytes32 r, bytes32 s) = vm.sign(signerKey, digest);
+
+        // Second mathematically valid form of the same signature (secp256k1 order - s).
+        uint256 order = 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEBAAEDCE6AF48A03BBFD25E8CD0364141;
+        bytes32 otherS = bytes32(order - uint256(s));
+        uint8 otherV = v == 27 ? 28 : 27;
+        assertEq(ecrecover(digest, otherV, r, otherS), signer);
+
+        vm.expectRevert(abi.encodeWithSelector(ECDSA.ECDSAInvalidSignatureS.selector, otherS));
+        vm.prank(alice);
+        vault.claim(1 ether, deadline, abi.encodePacked(r, otherS, otherV));
     }
 
     function _sign(SafeSigVault vault, address recipient, uint256 amount, uint256 deadline)
