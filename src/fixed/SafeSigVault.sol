@@ -21,9 +21,15 @@ contract SafeSigVault is EIP712 {
 
     event VouchersCancelled(address indexed recipient, uint256 newNonce);
 
+    event Funded(address indexed from, uint256 amount);
+
     constructor(address signer_) payable EIP712("EtherShield SigVault", "1") {
         require(signer_ != address(0), "Zero signer");
         signer = signer_;
+    }
+
+    receive() external payable {
+        emit Funded(msg.sender, msg.value);
     }
 
     function claim(uint256 amount, uint256 deadline, bytes calldata signature) external {

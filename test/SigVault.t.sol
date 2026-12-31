@@ -136,6 +136,16 @@ contract SigVaultTest is EtherShieldTest {
         vault.cancelVouchers(alice);
     }
 
+    function test_Fix_VaultCanBeRefilled() public {
+        SafeSigVault vault = new SafeSigVault(signer);
+
+        vm.prank(bob);
+        (bool success,) = address(vault).call{ value: 2 ether }("");
+
+        assertTrue(success);
+        assertEq(address(vault).balance, 2 ether);
+    }
+
     function _sign(SafeSigVault vault, address recipient, uint256 amount, uint256 deadline)
         internal
         view
