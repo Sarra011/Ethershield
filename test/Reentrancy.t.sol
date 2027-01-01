@@ -13,9 +13,6 @@ interface IVault {
 contract ReentrantAttacker {
     IVault private immutable vault;
 
-    uint256 private reentries;
-    uint256 private constant MAX_REENTRIES = 2;
-
     constructor(IVault vault_) {
         vault = vault_;
     }
@@ -26,8 +23,7 @@ contract ReentrantAttacker {
     }
 
     receive() external payable {
-        if (reentries < MAX_REENTRIES && address(vault).balance >= 1 ether) {
-            reentries++;
+        if (address(vault).balance >= 1 ether) {
             vault.withdraw();
         }
     }
@@ -47,8 +43,8 @@ contract ReentrancyTest is EtherShieldTest {
 
         vulnerableAttacker.attack{ value: 1 ether }();
 
-        assertEq(address(vulnerableAttacker).balance, 3 ether);
-        assertEq(address(vulnerableVault).balance, 3 ether);
+        assertEq(address(vulnerableAttacker).balance, 6 ether);
+        assertEq(address(vulnerableVault).balance, 0);
         assertEq(vulnerableVault.balances(address(vulnerableAttacker)), 0);
 
         SafeVault safeVault = new SafeVault();
@@ -58,7 +54,7 @@ contract ReentrancyTest is EtherShieldTest {
 
         ReentrantAttacker safeAttacker = new ReentrantAttacker(IVault(address(safeVault)));
 
-        vm.expectRevert();
+        vm.expectRevert(bytes("Transfer failed"));
         safeAttacker.attack{ value: 1 ether }();
 
         assertEq(address(safeAttacker).balance, 0);
