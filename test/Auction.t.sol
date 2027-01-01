@@ -58,4 +58,27 @@ contract AuctionTest is EtherShieldTest {
         assertEq(alice.balance, INITIAL_BALANCE);
         assertEq(auction.pendingReturns(alice), 0);
     }
+
+    function testFuzz_SafeAuctionRefundsOutbidUser(uint256 first, uint256 second) public {
+        first = bound(first, 1 wei, 10 ether);
+        second = bound(second, first + 1, 20 ether);
+
+        SafeAuction auction = new SafeAuction();
+
+        vm.prank(alice);
+        auction.bid{ value: first }();
+
+        vm.prank(bob);
+        auction.bid{ value: second }();
+
+        assertEq(auction.highestBidder(), bob);
+        assertEq(auction.pendingReturns(alice), first);
+        assertEq(address(auction).balance, first + second);
+
+        vm.prank(alice);
+        auction.withdraw();
+
+        assertEq(alice.balance, INITIAL_BALANCE);
+        assertEq(address(auction).balance, second);
+    }
 }
