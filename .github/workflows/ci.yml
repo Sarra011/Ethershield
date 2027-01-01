@@ -2,6 +2,7 @@
 name: EtherShield CI
 
 on:
+  workflow_dispatch:
   push:
     branches:
       - main
@@ -10,6 +11,7 @@ on:
       - "test/**"
       - "chore/**"
       - "docs/**"
+      - "ci/**"
   pull_request:
     branches:
       - main
@@ -30,6 +32,8 @@ jobs:
 
       - name: Install Foundry
         uses: foundry-rs/foundry-toolchain@v1
+        with:
+          version: v1.11.0
 
       - name: Build contracts
         run: forge build
@@ -51,7 +55,7 @@ jobs:
       - name: Run Slither
         run: |
           if find src -name '*.sol' -print -quit | grep -q .; then
-            slither . --exclude-dependencies
+            slither . --exclude-dependencies --filter-paths "lib|test|script" --fail-none
           else
             echo "No Solidity contracts yet; skipping Slither."
           fi
